@@ -1,160 +1,153 @@
 # Guía de uso — Base de conocimiento de tickets (freshdesk-kb)
 
-## ¿Qué hace esta herramienta y qué no hace?
+Esta guía es para usarse **con Claude Code** — no necesitas escribir comandos
+de Python ni saber programar. Solo necesitas saber abrir el Símbolo del
+sistema (cmd), abrir Claude Code, y escribirle en español lo que necesitas.
 
-Busca, entre los tickets ya resueltos y los documentos indexados de un cliente,
-los casos **más parecidos** a un problema nuevo, para usarlos de referencia al
-resolver el ticket actual.
-
-**Importante:** por ahora **no usa inteligencia artificial para redactar la
-respuesta** — la empresa no autorizó todavía una API key de Anthropic para
-este propósito. La herramienta solo te muestra los tickets/documentos más
-similares (con su texto de resolución y el SQL que se usó, si aplica); **tú
-decides, con tu criterio, cómo adaptarlo al caso nuevo.**
+**Importante:** por ahora **no está disponible la parte de inteligencia
+artificial automática** (`agent.py`, que necesitaba una API key de Anthropic
+que la empresa no autorizó). En su lugar, usamos **Claude Code directamente**
+para buscar y redactar la recomendación — con tu propia cuenta/suscripción,
+sin ninguna key adicional.
 
 ---
 
-## Qué necesitas antes de empezar
+## Parte 1 — Configuración inicial (una sola vez)
 
-1. **Python 3.12 (64 bits) instalado** en tu computadora.
-   - Descarga: [python.org/downloads](https://www.python.org/downloads/)
-   - Durante la instalación, marca la casilla **"Add python.exe to PATH"**.
-   - Verifica que quedó bien instalado abriendo PowerShell y corriendo:
-     ```powershell
-     python --version
-     ```
-2. **El código del proyecto** — te lo comparte quien lo administra (Edson),
-   ya sea clonando el repo de GitHub o copiando la carpeta.
-3. **La carpeta `data\`** (la base de tickets) — también te la comparte
-   Edson. **No viene incluida en GitHub** porque contiene datos de tickets de
-   clientes y pesa varios MB.
+Sigue estos pasos una sola vez, la primera vez que vayas a usar la
+herramienta en tu computadora.
+
+**Paso 1.** Pide a Edson que te comparta la carpeta `freshdesk-kb` (por
+OneDrive, Teams, o USB) y guárdala en tu computadora. Por ejemplo, en el
+Escritorio, de forma que quede en:
+```
+C:\Users\TU_USUARIO\Desktop\freshdesk-kb
+```
+
+**Paso 2.** Abre el Símbolo del sistema: presiona la tecla de Windows,
+escribe `cmd` y da Enter.
+
+**Paso 3.** En la ventana que se abrió, escribe esto y da Enter (ajusta la
+ruta si guardaste la carpeta en otro lugar):
+```
+cd Desktop\freshdesk-kb
+```
+
+**Paso 4.** Escribe esto y da Enter, para abrir Claude Code dentro de esa
+carpeta:
+```
+claude
+```
+Si es la primera vez que usas Claude Code en esa computadora, te va a pedir
+iniciar sesión con tu cuenta — sigue las instrucciones que aparezcan en
+pantalla o en el navegador.
+
+**Paso 5.** Ya con Claude Code abierto, escríbele exactamente esto y da
+Enter:
+```
+Prepara este proyecto para que pueda usarlo: crea el entorno de Python (venv) e instala las dependencias de requirements.txt
+```
+Claude Code va a instalar todo lo necesario automáticamente (puede tardar
+unos minutos la primera vez, porque descarga un modelo de IA que corre
+100% en tu computadora — no es la API de Anthropic, no tiene costo). Si te
+pide confirmar algún paso o instalación, responde que sí.
+
+**Paso 6.** Pide a Edson la carpeta `data` actualizada (contiene la base de
+tickets, no viene incluida en el paso 1) y cópiala dentro de tu carpeta del
+proyecto, de forma que quede así:
+```
+freshdesk-kb\
+  data\
+    freshdesk_kb.sqlite3
+    chroma\
+  query.py
+  ...
+```
+
+**Paso 7.** Para confirmar que todo quedó bien, escríbele a Claude Code:
+```
+Verifica que la base de conocimiento funciona: lista las empresas disponibles
+```
+Si te muestra una lista de nombres de clientes, quedó listo. Este paso 7 ya
+no lo vuelves a repetir — solo la primera vez.
 
 ---
 
-## Instalación (una sola vez por persona)
+## Parte 2 — Uso diario: buscar un caso parecido a un ticket nuevo
 
-### 1. Obtener el código
+**Paso 1.** Abre el Símbolo del sistema (cmd).
 
-- **Opción A — con Git** (si tienes acceso al repo de GitHub):
-  ```powershell
-  git clone https://github.com/edsonarreola-byte/freshdesk-kb.git
-  cd freshdesk-kb
-  ```
-- **Opción B — sin Git**: pide que te compartan la carpeta del proyecto
-  (sin las subcarpetas `venv` ni `data`, esas se arman/copian aparte) y
-  colócala donde prefieras, por ejemplo:
-  `C:\Users\TU_USUARIO\freshdesk-kb`
-
-### 2. Crear tu propio entorno de Python
-
-```powershell
-cd C:\Users\TU_USUARIO\freshdesk-kb
-python -m venv venv
-venv\Scripts\python.exe -m pip install -r requirements.txt
+**Paso 2.** Entra a la carpeta del proyecto:
+```
+cd Desktop\freshdesk-kb
 ```
 
-Esto tarda unos minutos la primera vez porque descarga varias librerías,
-incluido un modelo de IA que corre **100% local en tu computadora** (no es
-la API de Anthropic, no tiene costo ni depende de ninguna key).
-
-### 3. Obtener la base de datos
-
-- Pide a Edson la carpeta `data\` actualizada (contiene el archivo
-  `freshdesk_kb.sqlite3` y la carpeta `chroma\`).
-- Cópiala dentro de tu carpeta del proyecto, de forma que quede así:
-  ```
-  freshdesk-kb\
-    data\
-      freshdesk_kb.sqlite3
-      chroma\
-    query.py
-    ...
-  ```
-
-### 4. Verificar que todo funciona
-
-```powershell
-venv\Scripts\python.exe query.py --list-companies
+**Paso 3.** Abre Claude Code:
+```
+claude
 ```
 
-Si ves una lista de clientes con su ID y nombre, quedó instalado
-correctamente.
+**Paso 4.** Escríbele tu problema en tus propias palabras, mencionando el
+nombre o ID del cliente. Por ejemplo:
+```
+Busca en la base de conocimiento un caso parecido a este problema del cliente INCAN: el empleado 06-8824 tiene un movimiento de aguinaldo duplicado en la misma plaza que otro trabajador y no deja capturar al segundo
+```
+
+No necesitas ninguna palabra mágica ni comando especial — basta con pedirlo
+en español, como si le explicaras el problema a un compañero.
+
+**Paso 5.** Espera la respuesta. Claude Code va a:
+1. Buscar tickets y documentos resueltos parecidos en la base de ese cliente
+2. Leerlos y redactar una recomendación de solución, citando de dónde la sacó (por ejemplo "Ticket #22195")
+
+**Paso 6.** Revisa la recomendación con tu propio criterio antes de
+aplicarla:
+- **No la copies literal** — adapta los datos del caso anterior (número de
+  empleado, plaza, montos, claves) al caso nuevo.
+- Si la recomendación incluye código SQL, **primero corre los `SELECT`** que
+  te indique para confirmar que son los registros correctos, antes de correr
+  cualquier `UPDATE` o `DELETE` en producción.
+- Si tienes dudas o el caso no es exactamente igual, valida con el equipo
+  antes de aplicar.
+
+**Paso 7.** Si Claude Code te dice que no encontró resultados:
+- Prueba a describir el problema con otras palabras, o pídele: "busca de
+  forma más general".
+- Si sigue sin encontrar nada, es probable que ese cliente no tenga tickets
+  resueltos indexados todavía, o que sea un caso genuinamente nuevo.
 
 ---
 
-## Uso diario — buscar un caso parecido a un ticket nuevo
+## Preguntas frecuentes
 
-### 1. Abre PowerShell y entra a la carpeta del proyecto
+**¿Tengo que escribir `/buscar-ticket`?**
+No es obligatorio — puedes simplemente describir tu problema en español, como
+en el ejemplo del Paso 4, y Claude Code entiende que debe usar la
+herramienta de búsqueda. Si prefieres, también puedes escribir directamente
+`/buscar-ticket` seguido del cliente y el problema.
 
-```powershell
-cd C:\Users\TU_USUARIO\freshdesk-kb
-```
+**¿Necesito una API key de Anthropic o de Freshdesk?**
+No. Para buscar y pedir recomendaciones, solo necesitas tu cuenta normal de
+Claude Code (la misma con la que inicias sesión). Las API keys solo las
+maneja Edson, para actualizar la base de datos por detrás.
 
-### 2. (Si no recuerdas el ID del cliente) lista las empresas
-
-```powershell
-venv\Scripts\python.exe query.py --list-companies
-```
-
-### 3. Busca casos parecidos, describiendo el problema en tus palabras
-
-```powershell
-venv\Scripts\python.exe query.py --company-id <ID_DEL_CLIENTE> "descripcion del problema" --top-k 5
-```
-
-Ejemplo real:
-
-```powershell
-venv\Scripts\python.exe query.py --company-id 52449 "apoyo para desafectar el Movimiento Especial capturado y afectado del trabajador 8543" --top-k 5
-```
-
-- `--company-id`: el ID del cliente (obligatorio, ver paso 2)
-- El texto entre comillas: describe el problema como si se lo explicaras a un compañero
-- `--top-k`: cuántos resultados quieres ver (por defecto 5)
-
-### 4. (Opcional) Buscar solo casos que incluyan SQL o nombres de tablas
-
-Útil cuando ya sabes que vas a necesitar hacer una consulta/corrección en base
-de datos:
-
-```powershell
-venv\Scripts\python.exe query.py --company-id 52449 "descripcion del problema" --sql-only
-```
-
----
-
-## Cómo leer el resultado
-
-Cada resultado muestra:
-
-- **Ticket o documento fuente** (ej. `Ticket #22198` o `Doc: manual.pdf`)
-- **Similitud**: número entre 0 y 1 — mientras más cerca de 1, más parecido al problema nuevo
-- **Asunto y problema original** del ticket
-- **Resolución aplicada**, incluyendo el SQL usado (si aplica)
-- Al final, si hay coincidencias con SQL, se listan las **tablas mencionadas**
-
----
-
-## Cómo aplicarlo al ticket nuevo
-
-- Usa el o los resultados con **mayor similitud** como referencia — no los copies literal.
-- Adapta los datos del caso anterior (número de empleado, plaza, montos, fechas, claves) al caso actual.
-- **Antes de correr cualquier `UPDATE` o `DELETE` en producción**, corre primero los `SELECT` del ejemplo para confirmar cuántos registros hay y que son los correctos para tu caso.
-- Si el caso no es exactamente igual, o tienes dudas, valida con el equipo antes de aplicar.
-- Esta herramienta **no reemplaza tu criterio**: te ahorra tiempo de búsqueda: la decisión final de qué aplicar es tuya.
-
----
-
-## Si no hay resultados
-
-- Puede que ese cliente no tenga tickets resueltos indexados todavía (algunos clientes tienen 0 por ahora).
-- Prueba con otras palabras o una descripción más general del problema.
-- Si necesitas que se agreguen manuales o documentos de un cliente a la base (no solo tickets), pídeselo a Edson — hay un proceso para eso (`ingest_docs.py` / `ingest_all.py`).
+**¿Y si Claude Code me pide instalar algo que no reconozco (Python, Git,
+etc.)?**
+Es normal la primera vez — díselo que sí, forma parte de dejar tu
+computadora lista para usar la herramienta. Si algo falla o no estás
+seguro, avísale a Edson antes de continuar.
 
 ---
 
 ## Notas importantes
 
-- **Sin IA por ahora:** la parte que redactaba una recomendación automática (`agent.py`) requiere una API key de Anthropic que la empresa no autorizó. Por eso se usa solo la búsqueda (`query.py`), y cada persona interpreta los resultados con su propio criterio, como se explica arriba.
-- **Confidencialidad:** la carpeta `data\` contiene información de tickets de clientes — trátala como confidencial, no la compartas fuera de la empresa.
-- **Actualizaciones:** Edson corre periódicamente el proceso de extracción para mantener la base al día y vuelve a compartir la carpeta `data\`. Si notas que faltan tickets recientes, pídele una actualización.
+- **Confidencialidad:** la carpeta `data\` contiene información de tickets
+  de clientes — trátala como confidencial, no la compartas fuera de la
+  empresa.
+- **Actualizaciones:** Edson corre periódicamente el proceso de extracción
+  para mantener la base al día y vuelve a compartir la carpeta `data\`. Si
+  notas que faltan tickets recientes, pídele una actualización (Paso 6 de
+  la Parte 1, pero solo reemplazando la carpeta `data`).
+- Esta herramienta **no reemplaza tu criterio**: te ahorra tiempo de
+  búsqueda — la decisión final de qué aplicar en cada ticket sigue siendo
+  tuya.

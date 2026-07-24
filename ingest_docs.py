@@ -65,46 +65,35 @@ def file_hash(path):
     return h.hexdigest()[:12]
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--company-id", type=int, required=True)
-    parser.add_argument("--path", required=True, help="Carpeta o archivo .docx/.pdf/.txt")
-    args = parser.parse_args()
-
-    conn = db.get_conn()
+def ingest_path(conn, model, collection, company_id, path):
+    """Indexa un archivo o carpeta para un company_id dado. Devuelve el numero
+    de documentos indexados (0 si la carpeta esta vacia o no hay archivos soportados)."""
     company = conn.execute(
-        "SELECT name FROM companies WHERE company_id = ?", (args.company_id,)
+        "SELECT name FROM companies WHERE company_id = ?", (company_id,)
     ).fetchone()
-    company_name = company[0] if company else None
-    if not company_name:
-        print(f"Aviso: company_id {args.company_id} no está en la tabla companies "
+    if not company:
+        print(f"Aviso: company_id {company_id} no está en la tabla companies "
               f"(¿corriste extract.py?). Se indexará igual con ese ID.")
 
-    print(f"Cargando modelo de embeddings: {MODEL_NAME}")
-    model = SentenceTransformer(MODEL_NAME)
-    client = chromadb.PersistentClient(path=CHROMA_PATH)
-    collection = client.get_or_create_collection(
-        "resoluciones", metadata={"hnsw:space": "cosine"}
-    )
-
-    files = list(iter_files(args.path))
+    files = list(iter_files(path))
     print(f"{len(files)} archivo(s) encontrados ({', '.join(sorted(SUPPORTED_EXTS))})")
 
-    for path in tqdm(files, desc="Documentos"):
-        ext = os.path.splitext(path)[1].lower()
+    indexed = 0
+    for file_path in tqdm(files, desc="Documentos"):
+        ext = os.path.splitext(file_path)[1].lower()
         try:
-            text = READERS[ext](path)
+            text = READERS[ext](file_path)
         except Exception as e:
-            tqdm.write(f"  ERROR leyendo {path}: {e}")
+            tqdm.write(f"  ERROR leyendo {file_path}: {e}")
             continue
 
         chunks = chunk_text(text)
         if not chunks:
-            tqdm.write(f"  (vacio) {path}")
+            tqdm.write(f"  (vacio) {file_path}")
             continue
 
-        fhash = file_hash(path)
-        file_name = os.path.basename(path)
+        fhash = file_hash(file_path)
+        file_name = os.path.basename(file_path)
 
         docs, ids, metas = [], [], []
         for i, chunk in enumerate(chunks):
@@ -113,10 +102,10 @@ def main():
             ids.append(f"doc-{fhash}-{i}")
             metas.append(
                 {
-                    "company_id": args.company_id,
+                    "company_id": company_id,
                     "source": "manual_doc",
                     "file_name": file_name,
-                    "file_path": path,
+                    "file_path": file_path,
                     "chunk_index": i,
                     "has_sql": bool(sql_lines),
                     "tables": ",".join(tables),
@@ -126,8 +115,27 @@ def main():
         embeddings = model.encode(docs, show_progress_bar=False).tolist()
         collection.upsert(ids=ids, documents=docs, embeddings=embeddings, metadatas=metas)
         tqdm.write(f"  {file_name}: {len(chunks)} fragmento(s) indexados")
+        indexed += 1
 
-    print("Listo.")
+    return indexed
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--company-id", type=int, required=True)
+    parser.add_argument("--path", required=True, help="Carpeta o archivo .docx/.pdf/.txt")
+    args = parser.parse_args()
+
+    conn = db.get_conn()
+    print(f"Cargando modelo de embeddings: {MODEL_NAME}")
+    model = SentenceTransformer(MODEL_NAME)
+    client = chromadb.PersistentClient(path=CHROMA_PATH)
+    collection = client.get_or_create_collection(
+        "resoluciones", metadata={"hnsw:space": "cosine"}
+    )
+
+    indexed = ingest_path(conn, model, collection, args.company_id, args.path)
+    print(f"Listo. {indexed} documento(s) indexados.")
 
 
 if __name__ == "__main__":

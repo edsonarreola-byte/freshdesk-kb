@@ -47,6 +47,26 @@ venv\Scripts\python.exe query.py --list-companies
 venv\Scripts\python.exe query.py --company-id 52451 "empleado no refleja dias de incapacidad"
 ```
 
+## 5. Ingestar documentos manuales del equipo (.docx/.pdf/.txt)
+
+Un cliente a la vez:
+
+```powershell
+venv\Scripts\python.exe ingest_docs.py --company-id 1517908 --path "C:\ruta\carpeta_o_archivo"
+```
+
+En lote, para todos los clientes de una vez: pon en una carpeta raíz una
+subcarpeta por cliente, nombrada con el `company_id` (ej. `1517908`),
+`"company_id - Nombre"` (ej. `1517908 - ACME Corp`), o el nombre exacto del
+cliente tal como está en Freshdesk. Cada quien deja ahí sus archivos y se
+corre una sola vez:
+
+```powershell
+venv\Scripts\python.exe ingest_all.py --root "C:\ruta\a\carpeta_raiz_compartida"
+```
+
+Reporta al final las carpetas que no pudo mapear a ningún `company_id`.
+
 ## Mantenimiento
 
 Para refrescar con tickets nuevos: volver a correr `extract.py` y luego `embed.py`

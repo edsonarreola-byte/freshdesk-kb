@@ -4,6 +4,9 @@ data/
 # Documentos manuales por cliente (input de ingest_all.py) - no van al repo
 docs_por_cliente/
 
+# Logs de la actualizacion automatica
+logs/
+
 # Entorno virtual de Python
 venv/
 __pycache__/

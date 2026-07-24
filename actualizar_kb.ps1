@@ -5,6 +5,11 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
+$logDir = Join-Path $PSScriptRoot "logs"
+if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir | Out-Null }
+$logFile = Join-Path $logDir ("actualizar_{0}.log" -f (Get-Date -Format "yyyyMMdd_HHmmss"))
+Start-Transcript -Path $logFile -Append | Out-Null
+
 Write-Host "=== 1/3: extract.py (tickets nuevos de Freshdesk) ==="
 & ".\venv\Scripts\python.exe" extract.py
 
@@ -20,3 +25,4 @@ if (Test-Path $docsRoot) {
 }
 
 Write-Host "`nActualizacion completa."
+Stop-Transcript | Out-Null

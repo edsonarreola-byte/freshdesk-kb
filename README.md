@@ -67,6 +67,26 @@ venv\Scripts\python.exe ingest_all.py --root "C:\ruta\a\carpeta_raiz_compartida"
 
 Reporta al final las carpetas que no pudo mapear a ningún `company_id`.
 
+## 6. Agente de IA (recomendación de solución)
+
+Configura una vez tu API key de Anthropic (en tu propia terminal, no en el chat):
+
+```powershell
+setx ANTHROPIC_API_KEY "tu_api_key_de_anthropic"
+```
+
+Cierra y abre una terminal nueva para que tome la variable. Luego:
+
+```powershell
+venv\Scripts\python.exe agent.py --company-id 52451 "empleado no refleja dias de incapacidad"
+venv\Scripts\python.exe agent.py --company-id 1517908 "error en calculo de nomina" --sql-only
+```
+
+Busca los tickets/documentos resueltos más parecidos (igual que `query.py`) y le
+pide a Claude que redacte una recomendación de solución en español, citando el
+ticket o documento del que sacó cada paso. Si el contexto no alcanza para
+responder con confianza, lo dice explícitamente en vez de inventar una solución.
+
 ## Mantenimiento
 
 Para refrescar con tickets nuevos: volver a correr `extract.py` y luego `embed.py`

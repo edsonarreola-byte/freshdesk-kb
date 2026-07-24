@@ -25,7 +25,9 @@ def list_companies():
         print(f"{company_id}\t{name}")
 
 
-def search(company_id, text, top_k=5, sql_only=False):
+def retrieve(company_id, text, top_k=5, sql_only=False):
+    """Busca en el indice vectorial y devuelve una lista de resultados
+    (id, document, distance, meta), sin imprimir nada. Usado por search() y por agent.py."""
     model = SentenceTransformer(MODEL_NAME)
     client = chromadb.PersistentClient(path=CHROMA_PATH)
     collection = client.get_or_create_collection(
@@ -45,12 +47,22 @@ def search(company_id, text, top_k=5, sql_only=False):
     distances = results["distances"][0]
     metadatas = results["metadatas"][0]
 
-    if not docs:
+    return [
+        {"id": i, "document": d, "distance": dist, "meta": m}
+        for i, d, dist, m in zip(ids, docs, distances, metadatas)
+    ]
+
+
+def search(company_id, text, top_k=5, sql_only=False):
+    results = retrieve(company_id, text, top_k, sql_only)
+
+    if not results:
         print("No se encontraron resultados para esta empresa" + (" con SQL/tablas" if sql_only else "") + ".")
         return
 
     all_tables = set()
-    for doc, dist, meta in zip(docs, distances, metadatas):
+    for r in results:
+        doc, dist, meta = r["document"], r["distance"], r["meta"]
         source = meta.get("source", "ticket")
         label = f"Ticket #{meta.get('ticket_id')}" if source == "ticket" else f"Doc: {meta.get('file_name')} (chunk {meta.get('chunk_index')})"
         print(f"\n--- {label} (similitud: {1 - dist:.2f}) ---")

@@ -1,0 +1,10 @@
+# Datos generados (tickets de clientes, embeddings) - no van al repo
+data/
+
+# Entorno virtual de Python
+venv/
+__pycache__/
+*.pyc
+
+# Secretos / entorno local
+.env

@@ -1,6 +1,9 @@
 # Datos generados (tickets de clientes, embeddings) - no van al repo
 data/
 
+# Documentos manuales por cliente (input de ingest_all.py) - no van al repo
+docs_por_cliente/
+
 # Entorno virtual de Python
 venv/
 __pycache__/
